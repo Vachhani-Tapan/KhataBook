@@ -51,6 +51,7 @@ export default function Login() {
         <TextInput
           style={styles.fieldInput}
           placeholder="you@example.com"
+          placeholderTextColor="#777"
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -63,6 +64,7 @@ export default function Login() {
           <TextInput
             style={styles.passwordInput}
             placeholder="Enter your password"
+            placeholderTextColor="#777"
             secureTextEntry={!showPassword}
             autoCapitalize="none"
             value={password}
@@ -109,12 +111,14 @@ const styles = StyleSheet.create({
   fieldInput: {
     borderWidth: 1, borderColor: '#ccc', borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 12, fontSize: 16,
+    color: '#111', backgroundColor: '#fff',
   },
   passwordRow: {
     flexDirection: 'row', alignItems: 'center',
     borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingHorizontal: 12,
+    backgroundColor: '#fff',
   },
-  passwordInput: { flex: 1, fontSize: 16, paddingVertical: 12 },
+  passwordInput: { flex: 1, fontSize: 16, paddingVertical: 12, color: '#111' },
   button: { backgroundColor: '#0052cc', padding: 16, borderRadius: 8, marginTop: 28 },
   buttonDisabled: { opacity: 0.6 },
   buttonText: { color: '#fff', textAlign: 'center', fontSize: 16, fontWeight: '600' },
