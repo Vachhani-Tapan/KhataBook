@@ -14,9 +14,9 @@ export default function LowStock() {
   const low = (items || []).filter((i) => i.lowStockAlert > 0 && i.currentStock <= i.lowStockAlert);
 
   return (
-    <ReportShell title="Low Stock Summary Report" period="today" setPeriod={() => {}} showPeriod={false}>
+    <ReportShell title="Low Stock Summary Report" period="today" setPeriod={() => { }} showPeriod={false}>
       {!items ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color="#1a7f4b" />
+        <ActivityIndicator style={{ marginTop: 40 }} size="large" color="#0052cc" />
       ) : (
         <ScrollView>
           <View style={s.stats}>

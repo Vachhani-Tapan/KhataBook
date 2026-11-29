@@ -17,7 +17,7 @@ export default function Reports() {
         options={{
           headerShown: true,
           title: 'Reports',
-          headerStyle: { backgroundColor: '#1a7f4b' },
+          headerStyle: { backgroundColor: '#0052cc' },
           headerTintColor: '#fff',
         }}
       />
@@ -25,7 +25,7 @@ export default function Reports() {
         {REPORTS.map((r) => (
           <TouchableOpacity key={r.path} style={styles.card} onPress={() => router.push(r.path)}>
             <View style={styles.iconBox}>
-              <Ionicons name={r.icon} size={24} color="#1a7f4b" />
+              <Ionicons name={r.icon} size={24} color="#0052cc" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>{r.title}</Text>
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     padding: 16, borderRadius: 8, marginBottom: 10,
   },
   iconBox: {
-    width: 44, height: 44, borderRadius: 22, backgroundColor: '#e8f5ee',
+    width: 44, height: 44, borderRadius: 22, backgroundColor: '#edf5ff',
     justifyContent: 'center', alignItems: 'center', marginRight: 14,
   },
   title: { fontSize: 16, fontWeight: '600', color: '#222' },

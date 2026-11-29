@@ -130,7 +130,7 @@ export default function AddItem() {
   if (loadingItem) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#1a7f4b" />
+        <ActivityIndicator size="large" color="#0052cc" />
       </View>
     );
   }
@@ -141,7 +141,7 @@ export default function AddItem() {
         options={{
           headerShown: true,
           title: isEdit ? 'Edit Item' : 'Add Item',
-          headerStyle: { backgroundColor: '#1a7f4b' },
+          headerStyle: { backgroundColor: '#0052cc' },
           headerTintColor: '#fff',
         }}
       />
@@ -178,7 +178,7 @@ export default function AddItem() {
             <Text style={styles.label}>Primary Unit</Text>
             <TouchableOpacity style={styles.dropdown} onPress={() => setUnitModal(true)}>
               <Text style={styles.dropdownText}>{unit}</Text>
-              <Ionicons name="chevron-down" size={20} color="#1a7f4b" />
+              <Ionicons name="chevron-down" size={20} color="#0052cc" />
             </TouchableOpacity>
           </View>
 
@@ -187,7 +187,7 @@ export default function AddItem() {
               <View style={styles.col}>
                 <Text style={styles.label}>Sale Price</Text>
                 <View style={styles.inputRow}>
-                  <Text style={[styles.rupee, { color: '#1a7f4b' }]}>₹</Text>
+                  <Text style={[styles.rupee, { color: '#0052cc' }]}>₹</Text>
                   <TextInput
                     style={styles.rowInput}
                     placeholder="Enter price"
@@ -219,8 +219,8 @@ export default function AddItem() {
               <Switch
                 value={taxIncluded}
                 onValueChange={setTaxIncluded}
-                trackColor={{ true: '#7ed3a4', false: '#ccc' }}
-                thumbColor={taxIncluded ? '#1a7f4b' : '#f4f4f4'}
+                trackColor={{ true: '#80b3ff', false: '#ccc' }}
+                thumbColor={taxIncluded ? '#0052cc' : '#f4f4f4'}
               />
             </View>
           </View>
@@ -249,7 +249,7 @@ export default function AddItem() {
                     value={lowStock}
                     onChangeText={setLowStock}
                   />
-                  <Ionicons name="notifications-outline" size={20} color="#1a7f4b" />
+                  <Ionicons name="notifications-outline" size={20} color="#0052cc" />
                 </View>
               </View>
             </View>
@@ -288,7 +288,7 @@ export default function AddItem() {
                   onPress={() => { setUnit(u); setUnitModal(false); }}
                 >
                   <Text style={[styles.unitText, u === unit && styles.unitActive]}>{u}</Text>
-                  {u === unit && <Ionicons name="checkmark" size={20} color="#1a7f4b" />}
+                  {u === unit && <Ionicons name="checkmark" size={20} color="#0052cc" />}
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -312,10 +312,10 @@ const styles = StyleSheet.create({
     borderRadius: 6, backgroundColor: '#f5f5f5', justifyContent: 'center', alignItems: 'center',
   },
   photoImage: { width: '100%', height: '100%', borderRadius: 6 },
-  photoText: { color: '#1a7f4b', fontSize: 14, marginTop: 2 },
+  photoText: { color: '#0052cc', fontSize: 14, marginTop: 2 },
   plusBadge: {
     position: 'absolute', top: -8, right: -8, width: 22, height: 22, borderRadius: 11,
-    backgroundColor: '#1a7f4b', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: '#0052cc', justifyContent: 'center', alignItems: 'center',
   },
   label: { fontSize: 15, color: '#444', marginBottom: 8 },
   dropdown: {
@@ -343,9 +343,9 @@ const styles = StyleSheet.create({
   taxText: { fontSize: 14, color: '#333' },
   dateRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
   dateLabel: { fontSize: 15, color: '#333' },
-  dateValue: { fontSize: 15, color: '#1a7f4b', fontWeight: '600' },
+  dateValue: { fontSize: 15, color: '#0052cc', fontWeight: '600' },
   footer: { padding: 12, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#eee' },
-  saveButton: { backgroundColor: '#1a7f4b', padding: 16, borderRadius: 6 },
+  saveButton: { backgroundColor: '#0052cc', padding: 16, borderRadius: 6 },
   saveDisabled: { backgroundColor: '#c8c8c8' },
   saveText: { color: '#fff', textAlign: 'center', fontSize: 16, fontWeight: '700', letterSpacing: 1 },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 24 },
@@ -356,5 +356,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 14,
   },
   unitText: { fontSize: 16, color: '#333' },
-  unitActive: { color: '#1a7f4b', fontWeight: '600' },
+  unitActive: { color: '#0052cc', fontWeight: '600' },
 });

@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList,
-  ActivityIndicator, Alert, RefreshControl,
+  ActivityIndicator, Alert, RefreshControl, Linking, Platform, Share,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { apiGet } from '../../api';
 import { removeToken } from '../../storage';
+import { sendReminderChoice } from '../../whatsappHelper';
 
 const rupees = (paise) => {
   const v = Math.abs(paise) / 100;
@@ -39,7 +40,7 @@ export default function Parties() {
   const [refreshing, setRefreshing] = useState(false);
 
   const isCustomer = type === 'customer';
-  const accent = isCustomer ? '#a50f4b' : '#00707f';
+  const accent = '#0052cc';
 
   const load = async (t = type, q = search) => {
     try {
@@ -77,6 +78,29 @@ export default function Parties() {
     load(type, text);
   };
 
+  const sendPartyReminder = async (partyItem) => {
+    try {
+      let storeName = 'My Business';
+      try {
+        const prof = await apiGet('/auth/profile');
+        if (prof?.user?.businessName) storeName = prof.user.businessName;
+      } catch (e) { }
+
+      const balanceInRupees = Math.round(partyItem.balance / 100);
+      const dateFormatted = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+
+      const message = `Hi, Entry added for Rs -${balanceInRupees} on ${dateFormatted}.\nTotal dues : Rs +${balanceInRupees}.\nCheck history: https://khatabook.com/t/${partyItem._id.slice(-6)}\nThank you\n${storeName}`;
+
+      sendReminderChoice({
+        phone: partyItem.phone,
+        message,
+        partyName: partyItem.name,
+      });
+    } catch (e) {
+      Alert.alert('Error', e.message || 'Could not send reminder');
+    }
+  };
+
   const renderParty = ({ item }) => {
     const get = item.balance > 0;
     const give = item.balance < 0;
@@ -94,10 +118,19 @@ export default function Parties() {
           <Text style={styles.ago}>{timeAgo(item.updatedAt)}</Text>
         </View>
         <View style={[styles.amountBox, get && styles.getBg]}>
-          <Text style={[styles.amount, get && { color: '#a50f1f' }, give && { color: '#1a7f4b' }]}>
+          <Text style={[styles.amount, get && { color: '#a50f1f' }, give && { color: '#0052cc' }]}>
             {rupees(item.balance)}
           </Text>
-          {get && isCustomer && <Text style={styles.remind}>REMIND ›</Text>}
+          {get && isCustomer && (
+            <TouchableOpacity
+              onPress={(e) => {
+                e.stopPropagation();
+                sendPartyReminder(item);
+              }}
+            >
+              <Text style={styles.remind}>REMIND ›</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -121,7 +154,7 @@ export default function Parties() {
         <View style={styles.summaryCard}>
           <View style={styles.summaryCell}>
             <Text style={styles.summaryLabel}>You will give</Text>
-            <Text style={[styles.summaryAmount, { color: '#1a7f4b' }]}>{rupees(summary.youWillGive)}</Text>
+            <Text style={[styles.summaryAmount, { color: '#0052cc' }]}>{rupees(summary.youWillGive)}</Text>
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryCell}>
@@ -133,7 +166,7 @@ export default function Parties() {
 
       {/* Search */}
       <View style={styles.searchBox}>
-        <Ionicons name="search" size={22} color="#1a7f4b" />
+        <Ionicons name="search" size={22} color="#0052cc" />
         <TextInput
           style={styles.searchInput}
           placeholder={`Search ${isCustomer ? 'Customer' : 'Supplier'}`}
@@ -144,7 +177,7 @@ export default function Parties() {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color="#1a7f4b" />
+        <ActivityIndicator style={{ marginTop: 40 }} size="large" color="#0052cc" />
       ) : (
         <FlatList
           data={parties}
@@ -155,7 +188,7 @@ export default function Parties() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => { setRefreshing(true); load(); }}
-              colors={['#1a7f4b']}
+              colors={['#0052cc']}
             />
           }
           ListEmptyComponent={
@@ -185,46 +218,48 @@ export default function Parties() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff' },
-  header: { backgroundColor: '#1a7f4b', paddingBottom: 12 },
-  tabs: { flexDirection: 'row', paddingHorizontal: 12, paddingTop: 8 },
-  tab: { marginRight: 28, paddingVertical: 10 },
-  tabText: { color: '#cfe9da', fontSize: 15, fontWeight: '600', letterSpacing: 0.5 },
+  header: { backgroundColor: '#0052cc', paddingBottom: 6 },
+  tabs: { flexDirection: 'row', paddingHorizontal: 12, paddingTop: 6 },
+  tab: { marginRight: 28, paddingVertical: 8 },
+  tabText: { color: '#d0e2ff', fontSize: 15, fontWeight: '600', letterSpacing: 0.5 },
   tabActive: { color: '#fff' },
-  tabLine: { height: 3, backgroundColor: '#f5b83d', marginTop: 6, borderRadius: 2 },
+  tabLine: { height: 3, backgroundColor: '#fff', marginTop: 4, borderRadius: 2 },
 
   summaryCard: {
     flexDirection: 'row', backgroundColor: '#fff', marginHorizontal: 12,
-    borderRadius: 10, paddingVertical: 14,
+    borderRadius: 8, paddingVertical: 10,
   },
   summaryCell: { flex: 1, alignItems: 'center' },
   summaryDivider: { width: 1, backgroundColor: '#e5e5e5' },
-  summaryLabel: { fontSize: 15, color: '#444' },
-  summaryAmount: { fontSize: 22, fontWeight: 'bold', marginTop: 4 },
+  summaryLabel: { fontSize: 14, color: '#444' },
+  summaryAmount: { fontSize: 20, fontWeight: 'bold', marginTop: 3 },
 
   searchBox: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: '#fafafa',
-    margin: 12, borderRadius: 8, borderWidth: 1, borderColor: '#ddd', paddingHorizontal: 12,
+    marginHorizontal: 12, marginTop: 8, marginBottom: 8, borderRadius: 8, borderWidth: 1, borderColor: '#ddd',
+    paddingHorizontal: 12,
   },
-  searchInput: { flex: 1, fontSize: 16, paddingVertical: 11, marginLeft: 10 },
+  searchInput: { flex: 1, fontSize: 15, paddingVertical: 9, marginLeft: 8 },
 
   row: {
     flexDirection: 'row', alignItems: 'center', paddingLeft: 14,
-    borderBottomWidth: 1, borderBottomColor: '#eee',
+    paddingVertical: 12,
+    borderBottomWidth: 1, borderBottomColor: '#f0f0f0',
   },
   avatar: {
-    width: 44, height: 44, borderRadius: 22, backgroundColor: '#f1f1f1',
+    width: 46, height: 46, borderRadius: 23, backgroundColor: '#f1f1f1',
     justifyContent: 'center', alignItems: 'center', marginRight: 12,
   },
-  avatarText: { fontSize: 14, fontWeight: '700', color: '#555' },
-  name: { fontSize: 18, color: '#222' },
-  ago: { fontSize: 14, color: '#777', marginTop: 2 },
+  avatarText: { fontSize: 15, fontWeight: '700', color: '#555' },
+  name: { fontSize: 17, color: '#222', fontWeight: '500' },
+  ago: { fontSize: 13, color: '#777', marginTop: 3 },
   amountBox: {
     minWidth: 130, alignSelf: 'stretch', justifyContent: 'center',
-    alignItems: 'flex-end', paddingHorizontal: 16, backgroundColor: '#f6f6f6',
+    alignItems: 'flex-end', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#f6f6f6',
   },
   getBg: { backgroundColor: '#fcefef' },
   amount: { fontSize: 18, color: '#666' },
-  remind: { fontSize: 13, color: '#1a7f4b', fontWeight: '600', marginTop: 4 },
+  remind: { fontSize: 13, color: '#0052cc', fontWeight: '600', marginTop: 4 },
 
   emptyWrap: { flexGrow: 1, justifyContent: 'center' },
   empty: { alignItems: 'center', padding: 24 },

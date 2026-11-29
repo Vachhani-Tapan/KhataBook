@@ -32,7 +32,7 @@ export default function StockSummary() {
   return (
     <ReportShell title="Stock Summary" period={period} setPeriod={setPeriod}>
       {!data ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color="#1a7f4b" />
+        <ActivityIndicator style={{ marginTop: 40 }} size="large" color="#0052cc" />
       ) : (
         <ScrollView>
           <View style={s.stats}>
@@ -62,7 +62,7 @@ export default function StockSummary() {
                 </View>
                 <View style={s.cell}>
                   <Text style={s.cellLabel}>Stock In</Text>
-                  <Text style={[s.cellValue, { color: '#1a7f4b' }]}>{i.stockIn}</Text>
+                  <Text style={[s.cellValue, { color: '#0052cc' }]}>{i.stockIn}</Text>
                 </View>
                 <View style={s.cell}>
                   <Text style={s.cellLabel}>Stock Out</Text>

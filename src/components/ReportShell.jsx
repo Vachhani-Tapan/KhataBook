@@ -46,7 +46,7 @@ export default function ReportShell({ title, period, setPeriod, children }) {
         options={{
           headerShown: true,
           title,
-          headerStyle: { backgroundColor: '#1a7f4b' },
+          headerStyle: { backgroundColor: '#0052cc' },
           headerTintColor: '#fff',
         }}
       />
@@ -54,7 +54,7 @@ export default function ReportShell({ title, period, setPeriod, children }) {
       <View style={styles.filterRow}>
         <TouchableOpacity style={styles.periodBox} onPress={() => setOpen(true)}>
           <Text style={styles.periodText}>{label}</Text>
-          <Ionicons name="chevron-down" size={18} color="#1a7f4b" />
+          <Ionicons name="chevron-down" size={18} color="#0052cc" />
         </TouchableOpacity>
         <View style={styles.dateBox}>
           <Text style={styles.dateLabel}>Start Date</Text>
@@ -89,7 +89,7 @@ export default function ReportShell({ title, period, setPeriod, children }) {
                 onPress={() => { setPeriod(p.key); setOpen(false); }}
               >
                 <Text style={[styles.optionText, p.key === period && styles.optionActive]}>{p.label}</Text>
-                {p.key === period && <Ionicons name="checkmark" size={20} color="#1a7f4b" />}
+                {p.key === period && <Ionicons name="checkmark" size={20} color="#0052cc" />}
               </TouchableOpacity>
             ))}
           </View>
@@ -125,12 +125,12 @@ const styles = StyleSheet.create({
   dateLabel: { fontSize: 11, color: '#777' },
   dateValue: { fontSize: 13, color: '#222', marginTop: 2 },
   footer: { flexDirection: 'row', gap: 10, padding: 10, backgroundColor: '#fff' },
-  footBtn: { flex: 1, backgroundColor: '#1a7f4b', borderRadius: 6, paddingVertical: 11, alignItems: 'center' },
+  footBtn: { flex: 1, backgroundColor: '#0052cc', borderRadius: 6, paddingVertical: 11, alignItems: 'center' },
   footBig: { color: '#fff', fontSize: 15, fontWeight: '700', letterSpacing: 1 },
-  footSmall: { color: '#d8f0e3', fontSize: 11, marginTop: 1, letterSpacing: 1 },
+  footSmall: { color: '#d0e2ff', fontSize: 11, marginTop: 1, letterSpacing: 1 },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 30 },
   modalCard: { backgroundColor: '#fff', borderRadius: 10, paddingVertical: 6, paddingHorizontal: 16 },
   option: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14 },
   optionText: { fontSize: 16, color: '#333' },
-  optionActive: { color: '#1a7f4b', fontWeight: '600' },
+  optionActive: { color: '#0052cc', fontWeight: '600' },
 });

@@ -151,7 +151,7 @@ export default function Items() {
             <Text style={[styles.infoValue, low && { color: '#c0392b' }]}>{item.currentStock}</Text>
           </View>
           <TouchableOpacity style={[styles.stockBtn, styles.inBtn]} onPress={() => openStockDialog(item, 'in')}>
-            <Text style={[styles.stockBtnText, { color: '#1a7f4b' }]}>+ IN</Text>
+            <Text style={[styles.stockBtnText, { color: '#0052cc' }]}>+ IN</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.stockBtn, styles.outBtn]} onPress={() => openStockDialog(item, 'out')}>
             <Text style={[styles.stockBtnText, { color: '#c0392b' }]}>− OUT</Text>
@@ -164,7 +164,7 @@ export default function Items() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#1a7f4b" />
+        <ActivityIndicator size="large" color="#0052cc" />
       </View>
     );
   }
@@ -186,7 +186,7 @@ export default function Items() {
           <View style={styles.summaryDivider} />
           <TouchableOpacity style={styles.summaryCell} onPress={() => router.push('/reports')}>
             <Text style={styles.reportsText}>VIEW{'\n'}REPORTS</Text>
-            <Ionicons name="chevron-forward" size={18} color="#1a7f4b" />
+            <Ionicons name="chevron-forward" size={18} color="#0052cc" />
           </TouchableOpacity>
         </View>
       </View>
@@ -194,7 +194,7 @@ export default function Items() {
       {/* Search + Sort */}
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
-          <Ionicons name="search" size={20} color="#1a7f4b" />
+          <Ionicons name="search" size={20} color="#0052cc" />
           <TextInput
             style={styles.searchInput}
             placeholder="Search Items"
@@ -204,7 +204,7 @@ export default function Items() {
           />
         </View>
         <TouchableOpacity style={styles.sortBtn} onPress={() => setSortModal(true)}>
-          <Ionicons name="swap-vertical" size={22} color="#1a7f4b" />
+          <Ionicons name="swap-vertical" size={22} color="#0052cc" />
           <Text style={styles.sortText}>Sort</Text>
         </TouchableOpacity>
       </View>
@@ -240,7 +240,7 @@ export default function Items() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => { setRefreshing(true); loadItems(); }}
-            colors={['#1a7f4b']}
+            colors={['#0052cc']}
           />
         }
         ListEmptyComponent={
@@ -293,7 +293,7 @@ export default function Items() {
               <TouchableOpacity
                 style={[
                   styles.modalConfirm,
-                  { backgroundColor: stockDialog?.type === 'in' ? '#1a7f4b' : '#c0392b' },
+                  { backgroundColor: stockDialog?.type === 'in' ? '#0052cc' : '#c0392b' },
                   (!qty || savingStock) && { opacity: 0.5 },
                 ]}
                 onPress={submitStock}
@@ -328,7 +328,7 @@ export default function Items() {
                 <Text style={[styles.sortOptionText, sort === o.key && styles.sortOptionActive]}>
                   {o.label}
                 </Text>
-                {sort === o.key && <Ionicons name="checkmark" size={20} color="#1a7f4b" />}
+                {sort === o.key && <Ionicons name="checkmark" size={20} color="#0052cc" />}
               </TouchableOpacity>
             ))}
           </View>
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f6f6f6' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 
-  summaryWrap: { backgroundColor: '#1a7f4b', paddingHorizontal: 12, paddingBottom: 14, paddingTop: 4 },
+  summaryWrap: { backgroundColor: '#0052cc', paddingHorizontal: 12, paddingBottom: 14, paddingTop: 4 },
   summaryCard: {
     flexDirection: 'row', backgroundColor: '#fff', borderRadius: 10, paddingVertical: 14,
   },
@@ -359,23 +359,23 @@ const styles = StyleSheet.create({
     borderRadius: 6, borderWidth: 1, borderColor: '#ccc', paddingHorizontal: 12,
   },
   sortBtn: { alignItems: 'center', paddingHorizontal: 4 },
-  sortText: { fontSize: 12, color: '#1a7f4b', marginTop: 1 },
-  reportsText: { fontSize: 14, color: '#1a7f4b', fontWeight: '600', textAlign: 'center' },
+  sortText: { fontSize: 12, color: '#0052cc', marginTop: 1 },
+  reportsText: { fontSize: 14, color: '#0052cc', fontWeight: '600', textAlign: 'center' },
   sortOption: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingVertical: 14,
   },
   sortOptionText: { fontSize: 16, color: '#333' },
-  sortOptionActive: { color: '#1a7f4b', fontWeight: '600' },
+  sortOptionActive: { color: '#0052cc', fontWeight: '600' },
 
   chips: { flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingVertical: 12 },
   chip: {
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 9,
     borderRadius: 20, borderWidth: 1, borderColor: '#ccc', backgroundColor: '#fff',
   },
-  chipActive: { borderColor: '#1a7f4b', backgroundColor: '#e8f5ee' },
+  chipActive: { borderColor: '#0052cc', backgroundColor: '#edf5ff' },
   chipText: { fontSize: 15, color: '#444' },
-  chipTextActive: { color: '#1a7f4b', fontWeight: '600' },
+  chipTextActive: { color: '#0052cc', fontWeight: '600' },
   redDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#d32f2f', marginLeft: 6 },
 
   listHeader: {
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
     flex: 0.9, paddingVertical: 11, borderRadius: 4, borderWidth: 1,
     alignItems: 'center', marginLeft: 8,
   },
-  inBtn: { borderColor: '#1a7f4b' },
+  inBtn: { borderColor: '#0052cc' },
   outBtn: { borderColor: '#c0392b' },
   stockBtnText: { fontSize: 15, fontWeight: '700' },
 
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
 
   fab: {
     position: 'absolute', right: 16, bottom: 20, flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#1a7f4b', paddingHorizontal: 20, paddingVertical: 15, borderRadius: 30,
+    backgroundColor: '#0052cc', paddingHorizontal: 20, paddingVertical: 15, borderRadius: 30,
     elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 5, shadowOffset: { width: 0, height: 3 },
   },
   fabText: { color: '#fff', fontSize: 16, fontWeight: '700', marginLeft: 8, letterSpacing: 0.5 },

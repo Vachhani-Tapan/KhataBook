@@ -14,7 +14,9 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    "**/*.js",
+    "**/*.jsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
-, "src/app/(tabs)/_layout.jsx", "src/app/(tabs)/parties.jsx", "src/app/(tabs)/bills.jsx", "src/app/(tabs)/items.jsx", "src/app/(tabs)/more.jsx", "src/app/register.jsx", "src/app/login.jsx", "src/app/index.jsx"  ]
+  ]
 }

@@ -60,7 +60,7 @@ export default function AddParty() {
         options={{
           headerShown: true,
           title: 'Add Party',
-          headerStyle: { backgroundColor: '#1a7f4b' },
+          headerStyle: { backgroundColor: '#0052cc' },
           headerTintColor: '#fff',
         }}
       />
@@ -71,7 +71,7 @@ export default function AddParty() {
       >
         <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
           <TouchableOpacity style={styles.contactBtn} onPress={() => router.push('/pick-contact')}>
-            <Ionicons name="person-circle-outline" size={22} color="#1a7f4b" />
+            <Ionicons name="person-circle-outline" size={22} color="#0052cc" />
             <Text style={styles.contactBtnText}>ADD FROM CONTACTS</Text>
           </TouchableOpacity>
 
@@ -162,11 +162,11 @@ export default function AddParty() {
 const styles = StyleSheet.create({
   contactBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: '#1a7f4b', borderRadius: 6, paddingVertical: 13, marginBottom: 16,
+    borderWidth: 1, borderColor: '#0052cc', borderRadius: 6, paddingVertical: 13, marginBottom: 16,
   },
-  contactBtnText: { color: '#1a7f4b', fontWeight: '700', marginLeft: 8, letterSpacing: 0.5 },
+  contactBtnText: { color: '#0052cc', fontWeight: '700', marginLeft: 8, letterSpacing: 0.5 },
   nameInput: {
-    borderWidth: 2, borderColor: '#1a7f4b', borderRadius: 6,
+    borderWidth: 2, borderColor: '#0052cc', borderRadius: 6,
     paddingHorizontal: 12, paddingVertical: 15, fontSize: 18,
   },
   phoneRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
@@ -184,18 +184,18 @@ const styles = StyleSheet.create({
   radioLabel: { fontSize: 16, color: '#555', marginRight: 14 },
   radio: { flexDirection: 'row', alignItems: 'center', marginRight: 18 },
   radioOuter: {
-    width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#1a7f4b',
+    width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#0052cc',
     justifyContent: 'center', alignItems: 'center', marginRight: 8,
   },
-  radioInner: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#1a7f4b' },
+  radioInner: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#0052cc' },
   radioText: { fontSize: 15, color: '#222' },
-  moreLink: { color: '#1a7f4b', fontSize: 16, fontWeight: '600', marginTop: 24 },
+  moreLink: { color: '#0052cc', fontSize: 16, fontWeight: '600', marginTop: 24 },
   input: {
     borderWidth: 1, borderColor: '#ddd', borderRadius: 6,
     paddingHorizontal: 12, paddingVertical: 14, fontSize: 16,
   },
   footer: { padding: 12, borderTopWidth: 1, borderTopColor: '#eee', backgroundColor: '#fff' },
-  saveButton: { backgroundColor: '#1a7f4b', paddingVertical: 16, borderRadius: 6 },
+  saveButton: { backgroundColor: '#0052cc', paddingVertical: 16, borderRadius: 6 },
   saveDisabled: { backgroundColor: '#c8c8c8' },
   saveText: { color: '#fff', textAlign: 'center', fontSize: 16, fontWeight: '600', letterSpacing: 0.5 },
 });

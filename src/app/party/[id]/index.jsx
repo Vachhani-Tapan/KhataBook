@@ -1,25 +1,54 @@
-import { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, Modal,
-  ActivityIndicator, Alert, KeyboardAvoidingView, Platform,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  FlatList,
+  Modal,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  StatusBar,
+  Linking,
 } from 'react-native';
-import { Stack, useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { Stack, useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { Ionicons, FontAwesome } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiGet, apiPost, apiDelete } from '../../../api';
+import { sendReminderChoice, openSMS } from '../../../whatsappHelper';
 
 const rupees = (paise) => {
-  const v = Math.abs(paise) / 100;
-  return `₹ ${v.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2 })}`;
+  const v = Math.abs(paise || 0) / 100;
+  return `₹ ${Number.isInteger(v) ? v : v.toFixed(2)}`;
 };
 
-const fmtDate = (d) =>
-  new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' });
+const fmtDateTime = (d) => {
+  if (!d) return '';
+  const dt = new Date(d);
+  const dateStr = dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' });
+  const timeStr = dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return `${dateStr} • ${timeStr}`;
+};
 
-export default function PartyDetail() {
+const initials = (name) => {
+  if (!name) return 'C';
+  const parts = name.trim().split(/\s+/);
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2)).toUpperCase();
+};
+
+export default function PartyDetailScreen() {
+  const router = useRouter();
   const { id } = useLocalSearchParams();
+  const insets = useSafeAreaInsets();
+
   const [party, setParty] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Modal for You Gave / You Got
   const [dialog, setDialog] = useState(null); // 'gave' | 'got'
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -29,15 +58,19 @@ export default function PartyDetail() {
     try {
       const data = await apiGet(`/parties/${id}/transactions`);
       setParty(data.party);
-      setTransactions(data.transactions);
+      setTransactions(data.transactions || []);
     } catch (error) {
-      Alert.alert('Error', error.message);
+      Alert.alert('Error', error.message || 'Failed to load details');
     } finally {
       setLoading(false);
     }
   };
 
-  useFocusEffect(useCallback(() => { load(); }, [id]));
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [id])
+  );
 
   const openDialog = (type) => {
     setAmount('');
@@ -46,16 +79,21 @@ export default function PartyDetail() {
   };
 
   const submit = async () => {
+    if (!amount || Number(amount) <= 0) {
+      return Alert.alert('Invalid Amount', 'Please enter a valid amount');
+    }
     try {
       setSaving(true);
       const data = await apiPost(`/parties/${id}/transactions`, {
-        type: dialog, amount, note: note.trim(),
+        type: dialog,
+        amount,
+        note: note.trim(),
       });
       setParty(data.party);
       setTransactions((prev) => [data.transaction, ...prev]);
       setDialog(null);
     } catch (error) {
-      Alert.alert('Could not save', error.message);
+      Alert.alert('Could not save', error.message || 'Failed to save transaction');
     } finally {
       setSaving(false);
     }
@@ -80,79 +118,237 @@ export default function PartyDetail() {
     ]);
   };
 
+  // Compute running balance for each transaction (newest to oldest)
+  const transactionsWithBal = useMemo(() => {
+    if (!party || !transactions.length) return [];
+    let cur = party.balance;
+    return transactions.map((t) => {
+      const rowBal = cur;
+      // Reverse effect for previous row
+      cur = t.type === 'gave' ? cur - t.amount : cur + t.amount;
+      return { ...t, runningBal: rowBal };
+    });
+  }, [party, transactions]);
+
+  const handleReminder = () => {
+    if (!party) return;
+    const balanceInRupees = Math.round((party.balance || 0) / 100);
+    const dateFormatted = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+    const message = `Hi, Entry added for Rs -${balanceInRupees} on ${dateFormatted}.\nTotal dues : Rs +${balanceInRupees}.\nCheck history: https://khatabook.com/t/${party._id.slice(-6)}\nThank you`;
+
+    sendReminderChoice({
+      phone: party.phone,
+      message,
+      partyName: party.name,
+    });
+  };
+
+  const handleSMS = () => {
+    if (!party?.phone) {
+      return Alert.alert('Missing Phone', 'Please add customer phone number first.');
+    }
+    const balanceInRupees = Math.round((party.balance || 0) / 100);
+    const dateFormatted = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+    const message = `Hi, Entry added for Rs -${balanceInRupees} on ${dateFormatted}.\nTotal dues : Rs +${balanceInRupees}.\nCheck history: https://khatabook.com/t/${party._id.slice(-6)}\nThank you`;
+    openSMS(party.phone, message);
+  };
+
   if (loading || !party) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ headerShown: true, title: '' }} />
-        <ActivityIndicator size="large" color="#1a7f4b" />
+        <Stack.Screen options={{ headerShown: false }} />
+        <ActivityIndicator size="large" color="#0052cc" />
       </View>
     );
   }
 
+  const isCustomer = party.type === 'customer';
   const get = party.balance > 0;
   const give = party.balance < 0;
+  const balancePaise = party.balance || 0;
+
+  const topPadding = Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : insets.top;
 
   return (
     <View style={styles.container}>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          title: party.name,
-          headerStyle: { backgroundColor: '#1a7f4b' },
-          headerTintColor: '#fff',
+      <Stack.Screen options={{ headerShown: false }} />
+      <StatusBar barStyle="light-content" backgroundColor="#0052cc" translucent />
+
+      {/* Blue Header with Bezel Safe Area Padding */}
+      <View style={[styles.header, { paddingTop: topPadding + 6 }]}>
+        <View style={styles.headerRow}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initials(party.name)}</Text>
+          </View>
+
+          <View style={styles.headerInfo}>
+            <View style={styles.nameRow}>
+              <Text style={styles.partyName} numberOfLines={1}>{party.name}</Text>
+              <View style={styles.badgePill}>
+                <Text style={styles.badgePillText}>{isCustomer ? 'Customer' : 'Supplier'}</Text>
+              </View>
+            </View>
+            <TouchableOpacity onPress={() => router.push('/book-profile')}>
+              <Text style={styles.settingsSub}>View settings</Text>
+            </TouchableOpacity>
+          </View>
+
+          {!!party.phone && (
+            <TouchableOpacity
+              style={styles.callBtn}
+              onPress={() => Linking.openURL(`tel:${party.phone}`)}
+            >
+              <Ionicons name="call" size={20} color="#fff" />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Floating Balance Card */}
+        <View style={styles.balanceCard}>
+          <View style={styles.balanceTopRow}>
+            <Text style={styles.balanceLabel}>
+              {get ? 'You will get' : give ? 'You will give' : 'Settled up'}
+            </Text>
+            <Text
+              style={[
+                styles.balanceAmount,
+                get && { color: '#c0392b' },
+                give && { color: '#0052cc' },
+                !get && !give && { color: '#333' },
+              ]}
+            >
+              {rupees(balancePaise)}
+            </Text>
+          </View>
+
+          {/* Collection Reminder Sub-bar */}
+          <View style={styles.reminderBar}>
+            <View style={styles.calendarIconCircle}>
+              <Ionicons name="calendar-outline" size={16} color="#0052cc" />
+            </View>
+            <Text style={styles.reminderBarText}>Set collection reminder</Text>
+            <TouchableOpacity
+              onPress={() =>
+                Alert.alert('Collection Reminder', 'Select a date to remind this customer about pending dues.')
+              }
+            >
+              <Text style={styles.setDateBtnText}>SET DATE</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
+      {/* Action Row: Report | Reminder | SMS */}
+      <View style={styles.actionRow}>
+        <TouchableOpacity
+          style={styles.actionItem}
+          onPress={() => router.push(`/party/${id}/report`)}
+        >
+          <View style={styles.actionCircle}>
+            <Ionicons name="document-text-outline" size={20} color="#0052cc" />
+          </View>
+          <Text style={styles.actionLabel}>Report</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.actionItem} onPress={handleReminder}>
+          <View style={[styles.actionCircle, { backgroundColor: '#e8f8f0' }]}>
+            <FontAwesome name="whatsapp" size={22} color="#25D366" />
+          </View>
+          <Text style={styles.actionLabel}>Reminder</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.actionItem} onPress={handleSMS}>
+          <View style={styles.actionCircle}>
+            <Ionicons name="chatbubble-ellipses-outline" size={20} color="#0052cc" />
+          </View>
+          <Text style={styles.actionLabel}>SMS</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Centered Date Banner */}
+      <View style={styles.dateBanner}>
+        <Text style={styles.dateBannerText}>29 Nov 26 • Today</Text>
+      </View>
+
+      {/* Column Headers */}
+      <View style={styles.colHeader}>
+        <Text style={[styles.colText, { flex: 1.3 }]}>ENTRIES</Text>
+        <Text style={[styles.colText, styles.colAmtGave]}>YOU GAVE</Text>
+        <Text style={[styles.colText, styles.colAmtGot]}>YOU GOT</Text>
+      </View>
+
+      {/* Transactions List */}
+      <FlatList
+        data={transactionsWithBal}
+        keyExtractor={(t) => t._id}
+        contentContainerStyle={transactions.length === 0 ? styles.emptyWrap : { paddingBottom: 90 }}
+        ListEmptyComponent={<Text style={styles.empty}>No entries yet</Text>}
+        renderItem={({ item }) => {
+          const isGave = item.type === 'gave';
+          const balPositive = item.runningBal >= 0;
+          return (
+            <TouchableOpacity
+              style={styles.entryCard}
+              onLongPress={() => confirmDelete(item)}
+              activeOpacity={0.8}
+            >
+              {/* Left Column: Date and Balance Badge */}
+              <View style={styles.entryLeft}>
+                <Text style={styles.entryDate}>{fmtDateTime(item.date || item.createdAt)}</Text>
+                <View
+                  style={[
+                    styles.balPill,
+                    balPositive ? styles.balPillRed : styles.balPillGreen,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.balPillText,
+                      balPositive ? { color: '#c0392b' } : { color: '#0052cc' },
+                    ]}
+                  >
+                    Bal. {rupees(item.runningBal)}
+                  </Text>
+                </View>
+                {!!item.note && <Text style={styles.entryNote}>{item.note}</Text>}
+              </View>
+
+              {/* Center Column: YOU GAVE */}
+              <View style={[styles.gaveCell, isGave && styles.gaveCellActive]}>
+                {isGave && <Text style={styles.gaveAmount}>{rupees(item.amount)}</Text>}
+              </View>
+
+              {/* Right Column: YOU GOT */}
+              <View style={[styles.gotCell, !isGave && styles.gotCellActive]}>
+                {!isGave && <Text style={styles.gotAmount}>{rupees(item.amount)}</Text>}
+              </View>
+            </TouchableOpacity>
+          );
         }}
       />
 
-      {/* Balance */}
-      <View style={styles.balanceCard}>
-        <Text style={styles.balanceLabel}>
-          {get ? 'You will get' : give ? 'You will give' : 'Settled up'}
-        </Text>
-        <Text style={[styles.balanceAmount, get && { color: '#a50f1f' }, give && { color: '#1a7f4b' }]}>
-          {rupees(party.balance)}
-        </Text>
-        {!!party.phone && <Text style={styles.phone}>+91 {party.phone}</Text>}
-      </View>
-
-      {/* Column headers */}
-      <View style={styles.colHeader}>
-        <Text style={[styles.colText, { flex: 1 }]}>ENTRIES</Text>
-        <Text style={[styles.colText, styles.colAmt]}>YOU GAVE</Text>
-        <Text style={[styles.colText, styles.colAmt]}>YOU GOT</Text>
-      </View>
-
-      <FlatList
-        data={transactions}
-        keyExtractor={(t) => t._id}
-        contentContainerStyle={transactions.length === 0 ? styles.emptyWrap : { paddingBottom: 20 }}
-        ListEmptyComponent={<Text style={styles.empty}>No entries yet</Text>}
-        renderItem={({ item }) => (
-          <TouchableOpacity style={styles.txRow} onLongPress={() => confirmDelete(item)} activeOpacity={0.8}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.txDate}>{fmtDate(item.date)}</Text>
-              {!!item.note && <Text style={styles.txNote} numberOfLines={2}>{item.note}</Text>}
-            </View>
-            <View style={[styles.colAmt, item.type === 'gave' && styles.gaveBg]}>
-              {item.type === 'gave' && <Text style={[styles.txAmt, { color: '#a50f1f' }]}>{rupees(item.amount)}</Text>}
-            </View>
-            <View style={[styles.colAmt, item.type === 'got' && styles.gotBg]}>
-              {item.type === 'got' && <Text style={[styles.txAmt, { color: '#1a7f4b' }]}>{rupees(item.amount)}</Text>}
-            </View>
-          </TouchableOpacity>
-        )}
-      />
-
-      {/* Buttons */}
+      {/* Bottom Sticky Footer with Big Red / Green Buttons */}
       <View style={styles.footer}>
-        <TouchableOpacity style={[styles.btn, { backgroundColor: '#c0392b' }]} onPress={() => openDialog('gave')}>
+        <TouchableOpacity
+          style={[styles.btn, styles.gaveBtn]}
+          onPress={() => openDialog('gave')}
+        >
           <Text style={styles.btnText}>YOU GAVE ₹</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.btn, { backgroundColor: '#1a7f4b' }]} onPress={() => openDialog('got')}>
+
+        <TouchableOpacity
+          style={[styles.btn, styles.gotBtn]}
+          onPress={() => openDialog('got')}
+        >
           <Text style={styles.btnText}>YOU GOT ₹</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Entry dialog */}
+      {/* Add Entry Modal */}
       <Modal visible={!!dialog} transparent animationType="fade" onRequestClose={() => setDialog(null)}>
         <KeyboardAvoidingView
           style={styles.modalBg}
@@ -188,7 +384,7 @@ export default function PartyDetail() {
               <TouchableOpacity
                 style={[
                   styles.confirm,
-                  { backgroundColor: dialog === 'gave' ? '#c0392b' : '#1a7f4b' },
+                  { backgroundColor: dialog === 'gave' ? '#c0392b' : '#0052cc' },
                   (!amount || saving) && { opacity: 0.5 },
                 ]}
                 onPress={submit}
@@ -205,53 +401,343 @@ export default function PartyDetail() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f4f4' },
+  container: { flex: 1, backgroundColor: '#f0f3f6' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 
-  balanceCard: { backgroundColor: '#fff', padding: 18, alignItems: 'center', marginBottom: 8 },
-  balanceLabel: { fontSize: 15, color: '#666' },
-  balanceAmount: { fontSize: 30, fontWeight: 'bold', color: '#444', marginTop: 4 },
-  phone: { fontSize: 14, color: '#888', marginTop: 6 },
+  header: {
+    backgroundColor: '#0052cc',
+    paddingHorizontal: 16,
+    paddingBottom: 22,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  backBtn: {
+    padding: 4,
+    marginRight: 8,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  avatarText: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: '#0052cc',
+  },
+  headerInfo: {
+    flex: 1,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  partyName: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  badgePill: {
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  badgePillText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  settingsSub: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.85)',
+    marginTop: 2,
+  },
+  callBtn: {
+    padding: 8,
+  },
+
+  balanceCard: {
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  balanceTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  balanceLabel: {
+    fontSize: 16,
+    color: '#333',
+    fontWeight: '500',
+  },
+  balanceAmount: {
+    fontSize: 22,
+    fontWeight: 'bold',
+  },
+
+  reminderBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#edf5ff',
+    borderRadius: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+  },
+  calendarIconCircle: {
+    marginRight: 8,
+  },
+  reminderBarText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#333',
+    fontWeight: '500',
+  },
+  setDateBtnText: {
+    fontSize: 12,
+    color: '#0052cc',
+    fontWeight: '700',
+  },
+
+  actionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    backgroundColor: '#fff',
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+    marginBottom: 8,
+  },
+  actionItem: {
+    alignItems: 'center',
+  },
+  actionCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#edf5ff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  actionLabel: {
+    fontSize: 12,
+    color: '#333',
+    fontWeight: '500',
+  },
+
+  dateBanner: {
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
+  dateBannerText: {
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '500',
+  },
 
   colHeader: {
-    flexDirection: 'row', backgroundColor: '#ececec', paddingLeft: 14, paddingVertical: 8,
+    flexDirection: 'row',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
   },
-  colText: { fontSize: 12, color: '#666', letterSpacing: 0.5 },
-  colAmt: { width: 105, alignItems: 'flex-end', paddingRight: 12, textAlign: 'right' },
-
-  txRow: {
-    flexDirection: 'row', backgroundColor: '#fff', paddingLeft: 14,
-    borderBottomWidth: 1, borderBottomColor: '#eee', minHeight: 58,
+  colText: {
+    fontSize: 11,
+    color: '#777',
+    fontWeight: '600',
   },
-  txDate: { fontSize: 14, color: '#444', marginTop: 10 },
-  txNote: { fontSize: 13, color: '#888', marginTop: 2, marginBottom: 8 },
-  gaveBg: { backgroundColor: '#fcefef', justifyContent: 'center' },
-  gotBg: { backgroundColor: '#eaf6ef', justifyContent: 'center' },
-  txAmt: { fontSize: 16, fontWeight: '600' },
+  colAmtGave: {
+    width: 95,
+    textAlign: 'center',
+    color: '#c0392b',
+  },
+  colAmtGot: {
+    width: 95,
+    textAlign: 'center',
+    color: '#0052cc',
+  },
 
-  emptyWrap: { flexGrow: 1, justifyContent: 'center' },
-  empty: { textAlign: 'center', color: '#888', fontSize: 15 },
+  entryCard: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    marginHorizontal: 12,
+    marginBottom: 8,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#e8ecef',
+    overflow: 'hidden',
+  },
+  entryLeft: {
+    flex: 1.3,
+    padding: 12,
+    justifyContent: 'center',
+  },
+  entryDate: {
+    fontSize: 12,
+    color: '#333',
+    fontWeight: '500',
+  },
+  balPill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginTop: 4,
+  },
+  balPillRed: {
+    backgroundColor: '#fdecef',
+  },
+  balPillGreen: {
+    backgroundColor: '#eaf6ef',
+  },
+  balPillText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  entryNote: {
+    fontSize: 11,
+    color: '#777',
+    marginTop: 3,
+  },
 
-  footer: { flexDirection: 'row', gap: 10, padding: 10, backgroundColor: '#fff' },
-  btn: { flex: 1, paddingVertical: 15, borderRadius: 6, alignItems: 'center' },
-  btnText: { color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.5 },
+  gaveCell: {
+    width: 95,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  gaveCellActive: {
+    backgroundColor: '#fdecef',
+  },
+  gaveAmount: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#c0392b',
+  },
 
-  modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
-  modalCard: { backgroundColor: '#fff', borderRadius: 10, padding: 20 },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: '#222', marginBottom: 14 },
+  gotCell: {
+    width: 95,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  gotCellActive: {
+    backgroundColor: '#eaf6ef',
+  },
+  gotAmount: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#0052cc',
+  },
+
+  emptyWrap: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+  empty: {
+    textAlign: 'center',
+    color: '#888',
+    fontSize: 15,
+    marginTop: 40,
+  },
+
+  footer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14,
+    backgroundColor: '#fff',
+    borderTopWidth: 1,
+    borderTopColor: '#e0e0e0',
+  },
+  btn: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gaveBtn: {
+    backgroundColor: '#b01126',
+  },
+  gotBtn: {
+    backgroundColor: '#0e7a4b',
+  },
+  btnText: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+
+  modalBg: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    padding: 20,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#222',
+    marginBottom: 14,
+  },
   amountRow: {
-    flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ddd',
-    borderRadius: 6, paddingHorizontal: 12, backgroundColor: '#fafafa',
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    backgroundColor: '#fafafa',
   },
   rupee: { fontSize: 22, color: '#444', marginRight: 8 },
   amountInput: { flex: 1, fontSize: 22, paddingVertical: 12 },
   noteInput: {
-    borderWidth: 1, borderColor: '#ddd', borderRadius: 6, paddingHorizontal: 12,
-    paddingVertical: 12, fontSize: 16, backgroundColor: '#fafafa', marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 15,
+    backgroundColor: '#fafafa',
+    marginTop: 12,
   },
   modalButtons: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  cancel: { flex: 1, paddingVertical: 13, borderRadius: 6, borderWidth: 1, borderColor: '#ccc', alignItems: 'center' },
+  cancel: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    alignItems: 'center',
+  },
   cancelText: { color: '#444', fontWeight: '600' },
-  confirm: { flex: 1, paddingVertical: 13, borderRadius: 6, alignItems: 'center' },
+  confirm: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 6,
+    alignItems: 'center',
+  },
   confirmText: { color: '#fff', fontWeight: '700', letterSpacing: 0.5 },
 });

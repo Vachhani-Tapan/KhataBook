@@ -62,13 +62,13 @@ export default function PickContact() {
         options={{
           headerShown: true,
           title: 'Choose Contact',
-          headerStyle: { backgroundColor: '#1a7f4b' },
+          headerStyle: { backgroundColor: '#0052cc' },
           headerTintColor: '#fff',
         }}
       />
 
       {status === 'loading' && (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color="#1a7f4b" />
+        <ActivityIndicator style={{ marginTop: 40 }} size="large" color="#0052cc" />
       )}
 
       {status === 'denied' && (
@@ -87,7 +87,7 @@ export default function PickContact() {
       {status === 'ready' && (
         <>
           <View style={styles.searchBox}>
-            <Ionicons name="search" size={20} color="#1a7f4b" />
+            <Ionicons name="search" size={20} color="#0052cc" />
             <TextInput
               style={styles.searchInput}
               placeholder="Search contact"
@@ -133,16 +133,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: '#f0f0f0',
   },
   avatar: {
-    width: 42, height: 42, borderRadius: 21, backgroundColor: '#e8f5ee',
+    width: 42, height: 42, borderRadius: 21, backgroundColor: '#eef4ff',
     justifyContent: 'center', alignItems: 'center', marginRight: 12,
   },
-  avatarText: { fontSize: 17, fontWeight: '700', color: '#1a7f4b' },
+  avatarText: { fontSize: 17, fontWeight: '700', color: '#0052cc' },
   name: { fontSize: 17, color: '#222' },
   phone: { fontSize: 14, color: '#777', marginTop: 2 },
   empty: { textAlign: 'center', color: '#888', marginTop: 40, fontSize: 15 },
   denied: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 30 },
   deniedTitle: { fontSize: 18, fontWeight: '600', color: '#444', marginTop: 12 },
   deniedText: { fontSize: 14, color: '#888', marginTop: 6, textAlign: 'center' },
-  settingsBtn: { backgroundColor: '#1a7f4b', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 6, marginTop: 20 },
+  settingsBtn: { backgroundColor: '#0052cc', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 6, marginTop: 20 },
   settingsText: { color: '#fff', fontWeight: '700', letterSpacing: 0.5 },
 });

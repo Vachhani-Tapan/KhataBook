@@ -102,7 +102,7 @@ export default function Login() {
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, justifyContent: 'center', padding: 24, backgroundColor: '#fff' },
-  logo: { fontSize: 34, fontWeight: 'bold', color: '#1a7f4b', textAlign: 'center' },
+  logo: { fontSize: 34, fontWeight: 'bold', color: '#0052cc', textAlign: 'center' },
   subtitle: { fontSize: 14, color: '#666', textAlign: 'center', marginBottom: 40 },
   heading: { fontSize: 22, fontWeight: '600', color: '#222', marginBottom: 12 },
   label: { fontSize: 14, color: '#333', marginBottom: 8, marginTop: 12 },
@@ -115,10 +115,10 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingHorizontal: 12,
   },
   passwordInput: { flex: 1, fontSize: 16, paddingVertical: 12 },
-  button: { backgroundColor: '#1a7f4b', padding: 16, borderRadius: 8, marginTop: 28 },
+  button: { backgroundColor: '#0052cc', padding: 16, borderRadius: 8, marginTop: 28 },
   buttonDisabled: { opacity: 0.6 },
   buttonText: { color: '#fff', textAlign: 'center', fontSize: 16, fontWeight: '600' },
   footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 24 },
   footerText: { color: '#555', fontSize: 14 },
-  link: { color: '#1a7f4b', fontSize: 14, fontWeight: '600' },
+  link: { color: '#0052cc', fontSize: 14, fontWeight: '600' },
 });
