@@ -12,7 +12,7 @@ function getApiUrl() {
   }
 
   // Fallback for a built APK (production). Replace with your deployed backend URL later.
-  return 'https://your-deployed-backend.com/api';
+  return 'https://khatabook-backend-h65l.onrender.com/api';
 }
 
 export const API_URL = getApiUrl();
