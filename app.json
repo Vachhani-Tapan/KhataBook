@@ -1,33 +1,55 @@
 {
   "expo": {
-    "name": "KhataBook-App",
+    "name": "KhataBook",
     "slug": "KhataBook-App",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./src/assets/icon.png",
     "scheme": "khatabookapp",
     "userInterfaceStyle": "automatic",
     "android": {
-      "predictiveBackGestureEnabled": false
+      "package": "com.tapan.khatabook",
+      "adaptiveIcon": {
+        "foregroundImage": "./src/assets/adaptive-foreground.png",
+        "backgroundColor": "#0052cc"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.READ_CONTACTS",
+        "android.permission.WRITE_CONTACTS"
+      ]
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF"
+          "image": "./src/assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#0052cc"
         }
       ],
+      "expo-secure-store",
       [
         "expo-contacts",
         {
           "contactsPermission": "Allow KhataBook to access your contacts so you can add customers and suppliers quickly."
         }
-      ],
-      "expo-secure-store"
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "1d4e9164-1cff-4770-af85-86e0491c036a"
+      }
     }
   }
 }
