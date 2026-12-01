@@ -5,8 +5,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { apiPost } from '../api';
-import { saveToken } from '../storage';
+import { apiPost, apiPut } from '../api';
+import { saveToken, saveShopName } from '../storage';
 
 export default function Register() {
   const router = useRouter();
@@ -37,7 +37,11 @@ export default function Register() {
         password,
       });
       await saveToken(data.token);
-      router.replace('/home');
+      await saveShopName(shopName.trim());
+      if (!data?.user?.businessName || data.user.businessName === 'My Business') {
+        await apiPut('/auth/profile', { businessName: shopName.trim() }).catch(() => {});
+      }
+      router.replace('/parties');
     } catch (error) {
       Alert.alert('Registration failed', error.message);
     } finally {
@@ -132,7 +136,7 @@ export default function Register() {
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>Already have an account? </Text>
-          <TouchableOpacity onPress={() => router.back()}>
+          <TouchableOpacity onPress={() => (router.canGoBack() ? router.back() : router.replace('/login'))}>
             <Text style={styles.link}>Login</Text>
           </TouchableOpacity>
         </View>

@@ -7,7 +7,8 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { apiGet } from '../../api';
 import { removeToken } from '../../storage';
-import { sendReminderChoice } from '../../whatsappHelper';
+import { sendReminderChoice, buildSmsMessage } from '../../whatsappHelper';
+import { imageUrl } from '../../config';
 
 const rupees = (paise) => {
   const v = Math.abs(paise) / 100;
@@ -81,20 +82,33 @@ export default function Parties() {
   const sendPartyReminder = async (partyItem) => {
     try {
       let storeName = 'My Business';
+      let smsTemplate = '';
+      let qrUrl = '';
       try {
         const prof = await apiGet('/auth/profile');
         if (prof?.user?.businessName) storeName = prof.user.businessName;
+        if (prof?.user?.smsTemplate) smsTemplate = prof.user.smsTemplate;
+        if (prof?.user?.paymentQrCode) qrUrl = imageUrl(prof.user.paymentQrCode) || '';
       } catch (e) { }
 
       const balanceInRupees = Math.round(partyItem.balance / 100);
       const dateFormatted = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
 
-      const message = `Hi, Entry added for Rs -${balanceInRupees} on ${dateFormatted}.\nTotal dues : Rs +${balanceInRupees}.\nCheck history: https://khatabook.com/t/${partyItem._id.slice(-6)}\nThank you\n${storeName}`;
+      const message = buildSmsMessage({
+        template: smsTemplate,
+        amount: balanceInRupees,
+        balance: balanceInRupees,
+        date: dateFormatted,
+        businessName: storeName,
+        partyName: partyItem.name,
+        qrUrl,
+      });
 
       sendReminderChoice({
         phone: partyItem.phone,
         message,
         partyName: partyItem.name,
+        qrUrl,
       });
     } catch (e) {
       Alert.alert('Error', e.message || 'Could not send reminder');

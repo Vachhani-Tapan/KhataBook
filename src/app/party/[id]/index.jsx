@@ -18,7 +18,8 @@ import { Stack, useRouter, useLocalSearchParams, useFocusEffect } from 'expo-rou
 import { Ionicons, FontAwesome } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiGet, apiPost, apiDelete } from '../../../api';
-import { sendReminderChoice, openSMS } from '../../../whatsappHelper';
+import { sendReminderChoice, openSMS, buildSmsMessage } from '../../../whatsappHelper';
+import { imageUrl } from '../../../config';
 
 const rupees = (paise) => {
   const v = Math.abs(paise || 0) / 100;
@@ -130,27 +131,50 @@ export default function PartyDetailScreen() {
     });
   }, [party, transactions]);
 
-  const handleReminder = () => {
-    if (!party) return;
+  const getPartyReminderMessage = async () => {
+    let storeName = 'My Business';
+    let smsTemplate = '';
+    let qrUrl = '';
+    try {
+      const prof = await apiGet('/auth/profile');
+      if (prof?.user?.businessName) storeName = prof.user.businessName;
+      if (prof?.user?.smsTemplate) smsTemplate = prof.user.smsTemplate;
+      if (prof?.user?.paymentQrCode) qrUrl = imageUrl(prof.user.paymentQrCode) || '';
+    } catch (e) {}
+
     const balanceInRupees = Math.round((party.balance || 0) / 100);
     const dateFormatted = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-    const message = `Hi, Entry added for Rs -${balanceInRupees} on ${dateFormatted}.\nTotal dues : Rs +${balanceInRupees}.\nCheck history: https://khatabook.com/t/${party._id.slice(-6)}\nThank you`;
+    return {
+      message: buildSmsMessage({
+        template: smsTemplate,
+        amount: balanceInRupees,
+        balance: balanceInRupees,
+        date: dateFormatted,
+        businessName: storeName,
+        partyName: party.name,
+        qrUrl,
+      }),
+      qrUrl,
+    };
+  };
 
+  const handleReminder = async () => {
+    if (!party) return;
+    const { message, qrUrl } = await getPartyReminderMessage();
     sendReminderChoice({
       phone: party.phone,
       message,
       partyName: party.name,
+      qrUrl,
     });
   };
 
-  const handleSMS = () => {
+  const handleSMS = async () => {
     if (!party?.phone) {
       return Alert.alert('Missing Phone', 'Please add customer phone number first.');
     }
-    const balanceInRupees = Math.round((party.balance || 0) / 100);
-    const dateFormatted = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-    const message = `Hi, Entry added for Rs -${balanceInRupees} on ${dateFormatted}.\nTotal dues : Rs +${balanceInRupees}.\nCheck history: https://khatabook.com/t/${party._id.slice(-6)}\nThank you`;
-    openSMS(party.phone, message);
+    const { message, qrUrl } = await getPartyReminderMessage();
+    openSMS(party.phone, message, qrUrl);
   };
 
   if (loading || !party) {

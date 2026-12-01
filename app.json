@@ -35,7 +35,8 @@
         {
           "contactsPermission": "Allow KhataBook to access your contacts so you can add customers and suppliers quickly."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

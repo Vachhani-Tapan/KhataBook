@@ -14,7 +14,8 @@ const UNITS = [
   'Packs', 'Pairs', 'Thousands', 'Tonnes', 'Unit', 'Quantity', 'Other',
 ];
 
-const isServerPath = (p) => p && p.startsWith('/uploads');
+const isServerPath = (p) =>
+  p && (p.startsWith('/uploads') || p.startsWith('/api/images') || p.startsWith('http'));
 
 export default function AddItem() {
   const router = useRouter();

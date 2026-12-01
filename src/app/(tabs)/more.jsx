@@ -8,12 +8,14 @@ import {
   Alert,
   Platform,
   StatusBar,
+  Image,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { removeToken } from '../../storage';
+import { removeToken, getShopName } from '../../storage';
 import { apiGet } from '../../api';
+import { imageUrl } from '../../config';
 
 export default function MoreScreen() {
   const router = useRouter();
@@ -21,10 +23,12 @@ export default function MoreScreen() {
   const topPadding = Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : insets.top;
 
   const [profile, setProfile] = useState(null);
+  const [localShopName, setLocalShopName] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
+      getShopName().then((n) => { if (n) setLocalShopName(n); }).catch(() => { });
       apiGet('/auth/profile')
         .then((data) => {
           if (data?.user) setProfile(data.user);
@@ -47,16 +51,12 @@ export default function MoreScreen() {
     ]);
   };
 
-  const businessName = profile?.businessName || 'My Business';
-  const filledFields = [
-    profile?.name,
-    profile?.phone,
-    profile?.businessName,
-    profile?.businessAddress,
-    profile?.businessCategory,
-    profile?.businessType,
-  ].filter(Boolean).length;
-  const strengthPercent = Math.min(100, Math.round((filledFields / 6) * 100)) || 17;
+  const businessName =
+    (profile?.businessName && profile.businessName !== 'My Business'
+      ? profile.businessName
+      : localShopName) ||
+    profile?.businessName ||
+    'My Business';
 
   return (
     <View style={styles.container}>
@@ -64,31 +64,28 @@ export default function MoreScreen() {
       {/* Blue Top Bar with Bezel Safe Area Padding */}
       <View style={[styles.topHeader, { paddingTop: topPadding, height: 60 + topPadding }]}>
         <TouchableOpacity
-          style={styles.bizHeaderLeft}
+          style={[styles.bizHeaderLeft, { flex: 1 }]}
           onPress={() => router.push('/book-profile')}
         >
           <Ionicons name="book" size={20} color="#fff" style={{ marginRight: 8 }} />
-          <Text style={styles.bizHeaderTitle}>{businessName}</Text>
+          <Text style={styles.bizHeaderTitle} numberOfLines={1}>{businessName}</Text>
           <Ionicons name="pencil" size={14} color="#fff" style={{ marginLeft: 6 }} />
-        </TouchableOpacity>
-
-        {/* Coins Badge */}
-        <TouchableOpacity
-          style={styles.coinsBadge}
-          onPress={() => Alert.alert('KhataBook Coins', 'You have 10 coins. Use them for premium features and rewards!')}
-        >
-          <Text style={styles.coinIcon}>🪙</Text>
-          <Text style={styles.coinsText}>10</Text>
-          <View style={styles.redDot} />
         </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* Profile Card */}
         <View style={styles.profileCard}>
-          <View style={styles.profileTopRow}>
+          <View style={[styles.profileTopRow, { marginBottom: 0 }]}>
             <View style={styles.avatarCircle}>
-              <Ionicons name="business" size={26} color="#fff" />
+              {profile?.profilePhoto ? (
+                <Image
+                  source={{ uri: imageUrl(profile.profilePhoto) }}
+                  style={{ width: 44, height: 44, borderRadius: 22 }}
+                />
+              ) : (
+                <Ionicons name="business" size={26} color="#fff" />
+              )}
             </View>
             <Text style={styles.profileBizName}>{businessName}</Text>
             <TouchableOpacity
@@ -98,52 +95,10 @@ export default function MoreScreen() {
               <Text style={styles.editBtnText}>Edit</Text>
             </TouchableOpacity>
           </View>
-
-          {/* Profile Strength */}
-          <View style={styles.strengthRow}>
-            <Text style={styles.strengthText}>
-              Profile strength : <Text style={styles.strengthWeak}>Weak</Text>
-            </Text>
-            <Text style={styles.strengthPercent}>{strengthPercent}%</Text>
-          </View>
-          <View style={styles.progressBg}>
-            <View style={[styles.progressFill, { width: `${strengthPercent}%` }]} />
-          </View>
-
-          {/* Business Card Promotion Banner */}
-          <View style={styles.cardBanner}>
-            <View style={{ flex: 1, paddingRight: 6 }}>
-              <Text style={styles.cardBannerTitle}>
-                Fill missing details for a FREE Business Card
-              </Text>
-              <TouchableOpacity
-                style={styles.proceedBtn}
-                onPress={() => router.push('/book-profile')}
-              >
-                <Text style={styles.proceedBtnText}>PROCEED</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.miniCard}>
-              <Text style={styles.miniCardTitle}>Business N..</Text>
-              <Text style={styles.miniCardSub}>Category</Text>
-              <View style={styles.miniCardLine} />
-            </View>
-          </View>
         </View>
 
-        {/* 2x3 Grid of Feature Tiles */}
+        {/* 2x2 Grid of Feature Tiles */}
         <View style={styles.grid}>
-          {/* Cashbook */}
-          <TouchableOpacity
-            style={styles.gridTile}
-            onPress={() => router.push('/bills')}
-          >
-            <View style={[styles.tileIconCircle, { backgroundColor: '#e8f0fe' }]}>
-              <Ionicons name="cash-outline" size={26} color="#1a73e8" />
-            </View>
-            <Text style={styles.tileTitle}>Cashbook</Text>
-          </TouchableOpacity>
-
           {/* Bills */}
           <TouchableOpacity
             style={styles.gridTile}
@@ -166,37 +121,26 @@ export default function MoreScreen() {
             <Text style={styles.tileTitle}>Items</Text>
           </TouchableOpacity>
 
-          {/* Staff */}
+          {/* Parties */}
           <TouchableOpacity
             style={styles.gridTile}
-            onPress={() => Alert.alert('Staff Management', 'Add and manage staff members with restricted role-based permissions.')}
+            onPress={() => router.push('/parties')}
           >
-            <View style={[styles.tileIconCircle, { backgroundColor: '#fef7e0' }]}>
-              <Ionicons name="person-add-outline" size={26} color="#b06000" />
+            <View style={[styles.tileIconCircle, { backgroundColor: '#e8f0fe' }]}>
+              <Ionicons name="people-outline" size={26} color="#1a73e8" />
             </View>
-            <Text style={styles.tileTitle}>Staff</Text>
+            <Text style={styles.tileTitle}>Parties</Text>
           </TouchableOpacity>
 
-          {/* Collection */}
+          {/* Reports */}
           <TouchableOpacity
             style={styles.gridTile}
             onPress={() => router.push('/reports')}
           >
             <View style={[styles.tileIconCircle, { backgroundColor: '#fff0d4' }]}>
-              <Ionicons name="calendar-outline" size={26} color="#e37400" />
+              <Ionicons name="bar-chart-outline" size={26} color="#e37400" />
             </View>
-            <Text style={styles.tileTitle}>Collection</Text>
-          </TouchableOpacity>
-
-          {/* Shop Insurance */}
-          <TouchableOpacity
-            style={styles.gridTile}
-            onPress={() => Alert.alert('Shop Insurance', 'Protect your shop and stock against fire, theft, and natural disasters.')}
-          >
-            <View style={[styles.tileIconCircle, { backgroundColor: '#fce4ec' }]}>
-              <Ionicons name="shield-checkmark-outline" size={26} color="#c2185b" />
-            </View>
-            <Text style={styles.tileTitle}>Shop Insurance</Text>
+            <Text style={styles.tileTitle}>Reports</Text>
           </TouchableOpacity>
         </View>
 
@@ -227,27 +171,13 @@ export default function MoreScreen() {
 
               <TouchableOpacity
                 style={styles.settingsItem}
-                onPress={() =>
-                  Alert.alert('Payment Settings', 'Manage UPI QR Code, Bank Account details, and settlement preferences.')
-                }
+                onPress={() => router.push('/payment-settings')}
               >
                 <Text style={styles.settingsItemText}>Payment Settings</Text>
                 <Ionicons name="chevron-forward" size={18} color="#999" />
               </TouchableOpacity>
             </View>
           )}
-        </View>
-
-        {/* Reports Navigation */}
-        <View style={styles.extraSection}>
-          <TouchableOpacity
-            style={styles.extraRow}
-            onPress={() => router.push('/reports')}
-          >
-            <Ionicons name="bar-chart-outline" size={22} color="#0052cc" style={{ marginRight: 12 }} />
-            <Text style={styles.extraRowText}>Reports & Analytics</Text>
-            <Ionicons name="chevron-forward" size={18} color="#999" />
-          </TouchableOpacity>
         </View>
 
         {/* Logout */}
@@ -443,7 +373,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   gridTile: {
-    width: '31.5%',
+    width: '48.5%',
     backgroundColor: '#fff',
     borderRadius: 8,
     paddingVertical: 18,

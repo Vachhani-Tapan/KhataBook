@@ -16,7 +16,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons, FontAwesome } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiGet, apiDelete } from '../../api';
-import { removeToken } from '../../storage';
+import { removeToken, getShopName } from '../../storage';
 import { sendReminderChoice } from '../../whatsappHelper';
 
 const rupees = (paise) => {
@@ -55,6 +55,7 @@ export default function Bills() {
   const [search, setSearch] = useState('');
   const [rows, setRows] = useState([]);
   const [profile, setProfile] = useState(null);
+  const [localShopName, setLocalShopName] = useState('');
   const [summary, setSummary] = useState({
     monthlySales: 0,
     monthlyPurchases: 0,
@@ -95,6 +96,7 @@ export default function Bills() {
 
   useFocusEffect(
     useCallback(() => {
+      getShopName().then((n) => { if (n) setLocalShopName(n); }).catch(() => {});
       load();
     }, [tab])
   );
@@ -139,12 +141,13 @@ export default function Bills() {
   const handleSendReminder = async (billItem) => {
     try {
       const data = await apiGet(`/bills/${billItem._id}/reminder`);
-      const { phone, partyName, message } = data;
+      const { phone, partyName, message, qrUrl } = data;
 
       sendReminderChoice({
         phone,
         message,
         partyName,
+        qrUrl,
       });
     } catch (error) {
       Alert.alert('Reminder Error', error.message || 'Could not send reminder');
@@ -256,7 +259,13 @@ export default function Bills() {
             onPress={() => router.push('/book-profile')}
           >
             <Ionicons name="book" size={18} color="#fff" style={{ marginRight: 6 }} />
-            <Text style={styles.bizNameText}>{profile?.businessName || 'My Business'}</Text>
+            <Text style={styles.bizNameText}>
+              {(profile?.businessName && profile.businessName !== 'My Business'
+                ? profile.businessName
+                : localShopName) ||
+                profile?.businessName ||
+                'My Business'}
+            </Text>
             <Ionicons name="pencil" size={13} color="#fff" style={{ marginLeft: 6 }} />
           </TouchableOpacity>
 

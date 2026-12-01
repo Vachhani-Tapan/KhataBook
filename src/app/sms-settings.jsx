@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -14,6 +15,9 @@ import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiGet, apiPut } from '../api';
+import { DEFAULT_SMS_TEMPLATE, buildSmsMessage } from '../whatsappHelper';
+
+const PLACEHOLDERS = ['{amount}', '{balance}', '{date}', '{businessName}', '{partyName}'];
 
 export default function SmsSettingsScreen() {
   const router = useRouter();
@@ -25,6 +29,7 @@ export default function SmsSettingsScreen() {
   const [senderType, setSenderType] = useState('my_number'); // 'my_number' | 'khatabook_sms'
   const [simCard, setSimCard] = useState('Default');
   const [businessName, setBusinessName] = useState('My Business');
+  const [smsTemplate, setSmsTemplate] = useState(DEFAULT_SMS_TEMPLATE);
 
   useEffect(() => {
     loadSettings();
@@ -38,6 +43,9 @@ export default function SmsSettingsScreen() {
         if (data.user.smsSenderType) setSenderType(data.user.smsSenderType);
         if (data.user.simCard) setSimCard(data.user.simCard);
         if (data.user.businessName) setBusinessName(data.user.businessName);
+        if (data.user.smsTemplate && data.user.smsTemplate.trim()) {
+          setSmsTemplate(data.user.smsTemplate);
+        }
       }
     } catch (e) {
       // Keep defaults
@@ -52,6 +60,7 @@ export default function SmsSettingsScreen() {
       await apiPut('/auth/profile', {
         smsSenderType: senderType,
         simCard,
+        smsTemplate: smsTemplate.trim() || DEFAULT_SMS_TEMPLATE,
       });
       Alert.alert('Saved', 'SMS settings saved successfully!');
       router.back();
@@ -166,6 +175,35 @@ export default function SmsSettingsScreen() {
           </View>
         </View>
 
+        {/* Edit SMS Message Template */}
+        <View style={styles.templateHeaderRow}>
+          <Text style={styles.benefitsHeader}>Edit SMS Message:</Text>
+          <TouchableOpacity onPress={() => setSmsTemplate(DEFAULT_SMS_TEMPLATE)}>
+            <Text style={styles.resetText}>Reset Default</Text>
+          </TouchableOpacity>
+        </View>
+        <TextInput
+          style={styles.templateInput}
+          multiline
+          textAlignVertical="top"
+          placeholder="Enter custom SMS message..."
+          placeholderTextColor="#777"
+          value={smsTemplate}
+          onChangeText={setSmsTemplate}
+        />
+        <Text style={styles.varHint}>Tap to insert variable:</Text>
+        <View style={styles.varRow}>
+          {PLACEHOLDERS.map((tag) => (
+            <TouchableOpacity
+              key={tag}
+              style={styles.varChip}
+              onPress={() => setSmsTemplate((prev) => (prev ? `${prev} ${tag}` : tag))}
+            >
+              <Text style={styles.varChipText}>{tag}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
         {/* Sample Preview Card */}
         <View style={styles.sampleContainer}>
           {/* Sample diagonal banner */}
@@ -184,11 +222,14 @@ export default function SmsSettingsScreen() {
           {/* Chat bubble */}
           <View style={styles.smsBubble}>
             <Text style={styles.bubbleText}>
-              Hi, Entry added for Rs -200 on 03 Apr.{'\n'}
-              Total dues : Rs +200.{'\n'}
-              Check history: https://khatabook.com/t/XXX{'\n'}
-              Thank you{'\n'}
-              {businessName}
+              {buildSmsMessage({
+                template: smsTemplate,
+                amount: 200,
+                balance: 200,
+                date: '03 Apr',
+                businessName,
+                partyName: 'Customer',
+              })}
             </Text>
           </View>
 
@@ -328,6 +369,53 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#444',
     flex: 1,
+  },
+  templateHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  resetText: {
+    fontSize: 13,
+    color: '#0052cc',
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+  templateInput: {
+    borderWidth: 1,
+    borderColor: '#d0dbe9',
+    borderRadius: 8,
+    backgroundColor: '#fafafa',
+    padding: 12,
+    fontSize: 14,
+    color: '#111',
+    minHeight: 100,
+    lineHeight: 20,
+    marginBottom: 8,
+  },
+  varHint: {
+    fontSize: 11,
+    color: '#666',
+    marginBottom: 6,
+  },
+  varRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 18,
+  },
+  varChip: {
+    backgroundColor: '#edf5ff',
+    borderWidth: 1,
+    borderColor: '#b8d4ff',
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  varChipText: {
+    fontSize: 11,
+    color: '#0052cc',
+    fontWeight: '600',
   },
   sampleContainer: {
     backgroundColor: '#ebf2fc',

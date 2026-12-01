@@ -14,7 +14,8 @@ import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons, FontAwesome } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiGet } from '../../api';
-import { openWhatsAppDirect, openWhatsAppSearch, formatWhatsAppNumber } from '../../whatsappHelper';
+import { imageUrl } from '../../config';
+import { openWhatsAppDirect, openWhatsAppSearch, formatWhatsAppNumber, shareQrImage } from '../../whatsappHelper';
 
 const money = (paise) => {
   const v = Math.abs(paise || 0) / 100;
@@ -115,6 +116,11 @@ export default function InvoiceScreen() {
       itemsSummary += `\n${idx + 1}. ${item.name} (${item.quantity} x ₹${(item.price / 100).toFixed(0)}) = ₹${(item.total / 100).toFixed(0)}`;
     });
 
+    const qrLink =
+      dueAmount > 0 && userProfile?.paymentQrCode
+        ? `\nPay via QR: ${imageUrl(userProfile.paymentQrCode)}`
+        : '';
+
     const shareText =
       `*${businessName.toUpperCase()}*\n` +
       `${businessAddress ? `${businessAddress}\n` : ''}` +
@@ -128,28 +134,40 @@ export default function InvoiceScreen() {
       `--------------------------------\n` +
       `*Total Amount:* ₹${((bill.total || 0) / 100).toFixed(0)}\n` +
       `*Paid:* ₹${((bill.paid || 0) / 100).toFixed(0)}\n` +
-      `*Balance Due:* ₹${(dueAmount / 100).toFixed(0)}\n\n` +
+      `*Balance Due:* ₹${(dueAmount / 100).toFixed(0)}\n` +
+      `${qrLink ? `${qrLink}\n` : ''}\n` +
       `Thank you for your business!`;
 
     const formatted = formatWhatsAppNumber(customerPhone);
+    const qrImageFullUrl = userProfile?.paymentQrCode ? imageUrl(userProfile.paymentQrCode) : '';
+
+    const alertButtons = [
+      {
+        text: customerPhone ? `💬 Direct Chat (+${formatted})` : '💬 Open WhatsApp',
+        onPress: () => openWhatsAppDirect(customerPhone, shareText, qrImageFullUrl),
+      },
+      {
+        text: '🔍 Search Contact in WhatsApp',
+        onPress: () => openWhatsAppSearch(shareText),
+      },
+    ];
+
+    if (qrImageFullUrl) {
+      alertButtons.push({
+        text: '🖼️ Share QR Code Image',
+        onPress: () => shareQrImage(qrImageFullUrl, shareText),
+      });
+    }
+
+    alertButtons.push({
+      text: 'Cancel',
+      style: 'cancel',
+    });
 
     Alert.alert(
       'Share on WhatsApp',
       customerPhone ? `Customer: ${customerName} (+${formatted})` : 'Choose sharing method:',
-      [
-        {
-          text: customerPhone ? `💬 Direct Chat (+${formatted})` : '💬 Open WhatsApp',
-          onPress: () => openWhatsAppDirect(customerPhone, shareText),
-        },
-        {
-          text: '🔍 Search Contact in WhatsApp',
-          onPress: () => openWhatsAppSearch(shareText),
-        },
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-      ]
+      alertButtons
     );
   };
 

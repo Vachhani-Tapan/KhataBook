@@ -11,11 +11,16 @@ import {
   Modal,
   Platform,
   StatusBar,
+  Image,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { apiGet, apiPut } from '../api';
+import * as ImagePicker from 'expo-image-picker';
+import { apiGet, apiPut, apiUpload } from '../api';
+import { imageUrl } from '../config';
+
+const isServerPath = (p) => p && (p.startsWith('/uploads') || p.startsWith('/api/'));
 
 export default function BookProfileScreen() {
   const router = useRouter();
@@ -32,6 +37,7 @@ export default function BookProfileScreen() {
   const [businessAddress, setBusinessAddress] = useState('Kalol 382725');
   const [businessCategory, setBusinessCategory] = useState('');
   const [businessType, setBusinessType] = useState('');
+  const [profilePhoto, setProfilePhoto] = useState(null);
 
   // Edit Modal State
   const [editModal, setEditModal] = useState({ visible: false, title: '', key: '', value: '' });
@@ -51,12 +57,52 @@ export default function BookProfileScreen() {
         setBusinessAddress(data.user.businessAddress || 'Kalol 382725');
         setBusinessCategory(data.user.businessCategory || '');
         setBusinessType(data.user.businessType || '');
+        setProfilePhoto(data.user.profilePhoto || null);
       }
     } catch (e) {
       // Keep defaults
     } finally {
       setLoading(false);
     }
+  };
+
+  const pickFromGallery = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Permission needed', 'Allow gallery access to add a photo');
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled) {
+      setProfilePhoto(result.assets[0].uri);
+    }
+  };
+
+  const takePhoto = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) return Alert.alert('Permission needed', 'Allow camera access to take a photo');
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled) {
+      setProfilePhoto(result.assets[0].uri);
+    }
+  };
+
+  const handlePhoto = () => {
+    const buttons = [
+      { text: 'Camera', onPress: takePhoto },
+      { text: 'Gallery', onPress: pickFromGallery },
+    ];
+    if (profilePhoto) {
+      buttons.push({ text: 'Remove photo', style: 'destructive', onPress: () => setProfilePhoto(null) });
+    }
+    buttons.push({ text: 'Cancel', style: 'cancel' });
+    Alert.alert('Profile Photo', 'Choose an option', buttons);
   };
 
   const handleSaveModal = () => {
@@ -73,6 +119,11 @@ export default function BookProfileScreen() {
   const handleSaveAll = async () => {
     try {
       setSaving(true);
+      let photoPath = '';
+      if (profilePhoto) {
+        photoPath = isServerPath(profilePhoto) ? profilePhoto : (await apiUpload('/upload', profilePhoto)).url;
+      }
+
       await apiPut('/auth/profile', {
         name,
         phone,
@@ -80,6 +131,7 @@ export default function BookProfileScreen() {
         businessAddress,
         businessCategory,
         businessType,
+        profilePhoto: photoPath,
       });
       Alert.alert('Success', 'Business Profile updated successfully!');
       router.back();
@@ -93,6 +145,7 @@ export default function BookProfileScreen() {
   // Calculate profile strength
   const filledFields = [name, phone, businessName, businessAddress, businessCategory, businessType].filter(Boolean).length;
   const strengthPercent = Math.min(100, Math.round((filledFields / 6) * 100)) || 17;
+  const photoSource = profilePhoto ? (isServerPath(profilePhoto) ? imageUrl(profilePhoto) : profilePhoto) : null;
 
   if (loading) {
     return (
@@ -118,46 +171,30 @@ export default function BookProfileScreen() {
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* Profile Avatar with Photo button */}
         <View style={styles.avatarSection}>
-          <View style={styles.avatarCircle}>
-            <Ionicons name="person" size={54} color="#b0b7c3" />
-            <TouchableOpacity
-              style={styles.cameraBadge}
-              onPress={() => Alert.alert('Add Photo', 'Choose from Gallery or Camera')}
-            >
+          <TouchableOpacity style={styles.avatarCircle} onPress={handlePhoto} activeOpacity={0.8}>
+            {photoSource ? (
+              <Image source={{ uri: photoSource }} style={styles.avatarImage} />
+            ) : (
+              <Ionicons name="person" size={54} color="#b0b7c3" />
+            )}
+            <TouchableOpacity style={styles.cameraBadge} onPress={handlePhoto}>
               <Ionicons name="camera" size={16} color="#fff" />
             </TouchableOpacity>
-          </View>
-          <TouchableOpacity onPress={() => Alert.alert('Add Photo', 'Choose from Gallery or Camera')}>
-            <Text style={styles.addPhotoText}>Add photo</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handlePhoto}>
+            <Text style={styles.addPhotoText}>{photoSource ? 'Change photo' : 'Add photo'}</Text>
           </TouchableOpacity>
         </View>
 
         {/* Profile Strength */}
         <View style={styles.strengthRow}>
           <Text style={styles.strengthLabel}>
-            Profile strength : <Text style={styles.strengthValue}>Weak</Text>
+            Profile strength : <Text style={styles.strengthValue}>{strengthPercent >= 80 ? 'Strong' : 'Weak'}</Text>
           </Text>
           <Text style={styles.strengthPercent}>{strengthPercent}%</Text>
         </View>
-        <View style={styles.progressBarBg}>
+        <View style={[styles.progressBarBg, { marginBottom: 14 }]}>
           <View style={[styles.progressBarFill, { width: `${strengthPercent}%` }]} />
-        </View>
-
-        {/* FREE Business Card Banner */}
-        <View style={styles.promoBanner}>
-          <View style={{ flex: 1, paddingRight: 8 }}>
-            <Text style={styles.promoTitle}>Fill missing details for a FREE Business Card</Text>
-            <TouchableOpacity style={styles.proceedBtn} onPress={() => { }}>
-              <Text style={styles.proceedBtnText}>PROCEED</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={styles.cardGraphic}>
-            <View style={styles.mockCard}>
-              <Text style={styles.mockCardTitle}>Business N..</Text>
-              <Text style={styles.mockCardSub}>Category</Text>
-              <View style={styles.mockCardLine} />
-            </View>
-          </View>
         </View>
 
         {/* Section 1: Personal Info */}
@@ -277,10 +314,11 @@ export default function BookProfileScreen() {
           <View style={styles.modalBox}>
             <Text style={styles.modalTitle}>Edit {editModal.title}</Text>
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { color: '#111' }]}
               value={editModal.value}
               onChangeText={(text) => setEditModal({ ...editModal, value: text })}
               placeholder={`Enter ${editModal.title}`}
+              placeholderTextColor="#777"
               autoFocus
             />
             <View style={styles.modalBtnRow}>
@@ -345,6 +383,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#f0f3f6',
     position: 'relative',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 42,
   },
   cameraBadge: {
     position: 'absolute',
